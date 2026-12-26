@@ -1,0 +1,5 @@
+-keep class com.yausername.** { *; }
+-keep class com.fasterxml.jackson.** { *; }
+-keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
+-keepattributes *Annotation*, InnerClasses
+-dontwarn org.slf4j.**
