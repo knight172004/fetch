@@ -17,14 +17,14 @@ import com.knight.fetch.ui.theme.FetchTheme
 class MainActivity : ComponentActivity() {
     private val sharedUrl = mutableStateOf<String?>(null)
 
-    private val notificationPermission =
+    private val permissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleIntent(intent)
-        askForNotifications()
+        askForPermissions()
         setContent {
             FetchTheme {
                 AppRoot(sharedUrl)
@@ -51,13 +51,13 @@ class MainActivity : ComponentActivity() {
         if (!url.isNullOrBlank()) sharedUrl.value = url
     }
 
-    private fun askForNotifications() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
+    private fun askForPermissions() {
+        val permission = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> Manifest.permission.POST_NOTIFICATIONS
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.Q -> Manifest.permission.WRITE_EXTERNAL_STORAGE
+            else -> null
+        } ?: return
+        val granted = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+        if (!granted) permissionRequest.launch(permission)
     }
 }

@@ -1,9 +1,8 @@
 package com.knight.fetch.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -46,8 +46,11 @@ import com.knight.fetch.download.QualityKind
 import com.knight.fetch.download.QualityOption
 import com.knight.fetch.download.YtInfo
 import com.knight.fetch.ui.DownloadRequest
+import com.knight.fetch.util.displayHost
+import com.knight.fetch.util.fallbackTitleFromUrl
 import com.knight.fetch.util.formatBytes
 import com.knight.fetch.util.formatDuration
+import com.knight.fetch.util.hasVideoAndPlaylist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -63,6 +66,8 @@ fun DownloadSheet(
     val app = context.applicationContext as FetchApp
     val settingsState by app.container.settings.state.collectAsStateWithLifecycle()
 
+    val isMixedPlaylistLink = remember(request.url) { hasVideoAndPlaylist(request.url) }
+    var retryKey by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
     var info by remember { mutableStateOf<YtInfo?>(null) }
     var options by remember { mutableStateOf<List<QualityOption>>(emptyList()) }
@@ -71,8 +76,9 @@ fun DownloadSheet(
     var pickedSubs by remember { mutableStateOf<Set<String>>(emptySet()) }
     var autoSubs by remember { mutableStateOf(false) }
     var embedSubs by remember { mutableStateOf(settingsState.embedSubs) }
+    var downloadWholePlaylist by remember(request.url) { mutableStateOf(!isMixedPlaylistLink) }
 
-    LaunchedEffect(request.url) {
+    LaunchedEffect(request.url, retryKey) {
         loading = true
         error = null
         val result = withContext(Dispatchers.IO) {
@@ -80,7 +86,7 @@ fun DownloadSheet(
         }
         result.onSuccess { value ->
             info = value
-            options = FormatBuilder.qualities(value)
+            options = FormatBuilder.qualities(value, audioFormat = settingsState.audioFormat)
             selected = 0
         }
         result.onFailure { throwable ->
@@ -103,7 +109,7 @@ fun DownloadSheet(
                 .padding(bottom = 26.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val thumb = info?.thumbnail
+                val thumb = info?.bestThumbnail
                 if (!thumb.isNullOrBlank()) {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
@@ -120,8 +126,12 @@ fun DownloadSheet(
                     Spacer(Modifier.size(12.dp))
                 }
                 Column(Modifier.weight(1f)) {
+                    val headerTitle = info?.displayTitle?.takeIf { it.isNotBlank() }
+                        ?: request.title.takeIf { it.isNotBlank() }
+                        ?: displayHost(request.url).takeIf { it.isNotBlank() }
+                        ?: fallbackTitleFromUrl(request.url)
                     Text(
-                        info?.displayTitle ?: request.title.ifBlank { "Video" },
+                        headerTitle,
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -156,10 +166,14 @@ fun DownloadSheet(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(onClick = { retryKey++ }) {
+                        Text("Retry")
+                    }
                     if (request.direct) {
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(10.dp))
                         Text(
-                            "You can still try the direct file.",
+                            "You can still try downloading the direct file.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -168,11 +182,27 @@ fun DownloadSheet(
 
                 else -> Column {
                     if (info?.isPlaylist == true) {
+                        val count = info?.entryCount ?: 0
                         Text(
-                            "Playlist with ${info?.playlistCount?.takeIf { it > 0 } ?: info?.entries?.size ?: 0} videos",
+                            if (count > 0) "Playlist with $count videos" else "Playlist",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
+                        if (isMixedPlaylistLink) {
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = !downloadWholePlaylist,
+                                    onClick = { downloadWholePlaylist = false },
+                                    label = { Text("This video only") },
+                                )
+                                FilterChip(
+                                    selected = downloadWholePlaylist,
+                                    onClick = { downloadWholePlaylist = true },
+                                    label = { Text(if (count > 0) "Full playlist ($count)" else "Full playlist") },
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(10.dp))
                     }
                     options.forEachIndexed { index, option ->
@@ -181,18 +211,30 @@ fun DownloadSheet(
 
                     val subLangs = info?.subtitleLangs.orEmpty()
                     val autoLangs = info?.autoCaptionLangs.orEmpty()
+                    val availableLangs = remember(subLangs, autoLangs, autoSubs) {
+                        val auto = if (autoSubs || subLangs.isEmpty()) autoLangs else emptyList()
+                        (subLangs + auto).distinct().sorted()
+                    }
                     if (subLangs.isNotEmpty() || autoLangs.isNotEmpty()) {
                         Spacer(Modifier.height(14.dp))
                         Text("Subtitles", style = MaterialTheme.typography.labelLarge)
                         Spacer(Modifier.height(6.dp))
-                        if (subLangs.isNotEmpty()) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                subLangs.take(6).forEach { lang ->
+                        if (availableLangs.isNotEmpty()) {
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                availableLangs.forEach { lang ->
                                     FilterChip(
                                         selected = pickedSubs.contains(lang),
                                         onClick = {
-                                            pickedSubs = if (pickedSubs.contains(lang)) pickedSubs - lang
-                                            else pickedSubs + lang
+                                            val adding = !pickedSubs.contains(lang)
+                                            pickedSubs = if (adding) pickedSubs + lang else pickedSubs - lang
+                                            if (adding && lang !in subLangs && lang in autoLangs) {
+                                                autoSubs = true
+                                            }
                                         },
                                         label = { Text(lang) },
                                     )
@@ -222,11 +264,15 @@ fun DownloadSheet(
             Button(
                 onClick = {
                     val chosen = option
+                    val isPlaylistDownload = info?.isPlaylist == true && downloadWholePlaylist
+                    val taskTitle = info?.displayTitle?.takeIf { it.isNotBlank() }
+                        ?: request.title.takeIf { it.isNotBlank() }
+                        ?: if (request.direct) fallbackTitleFromUrl(request.url) else ""
                     val task = DownloadTask(
                         id = UUID.randomUUID().toString(),
                         url = request.url,
-                        title = info?.displayTitle ?: request.title,
-                        thumbnail = info?.thumbnail,
+                        title = taskTitle,
+                        thumbnail = info?.bestThumbnail,
                         formatSelector = when {
                             chosen == null -> ""
                             chosen.kind == QualityKind.AUDIO -> "ba/b"
@@ -239,7 +285,8 @@ fun DownloadSheet(
                         subLangs = pickedSubs.joinToString(","),
                         autoSubs = autoSubs,
                         embedSubs = embedSubs,
-                        playlist = info?.isPlaylist == true,
+                        playlist = isPlaylistDownload,
+                        noPlaylist = !isPlaylistDownload,
                     )
                     onStart(task)
                 },

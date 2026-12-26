@@ -26,7 +26,11 @@ object CodecSupport {
 }
 
 object FormatBuilder {
-    fun qualities(info: YtInfo, av1Ok: Boolean = CodecSupport.av1Supported): List<QualityOption> {
+    fun qualities(
+        info: YtInfo,
+        av1Ok: Boolean = CodecSupport.av1Supported,
+        audioFormat: String = "m4a",
+    ): List<QualityOption> {
         val videos = info.formats.filter { it.isVideo && it.height > 0 }
         val audios = info.formats.filter { it.isAudioOnly }
         val bestAudioBytes = audios.maxOfOrNull { it.bytes } ?: 0L
@@ -62,11 +66,24 @@ object FormatBuilder {
             )
         }
 
+        if (info.isPlaylist && byHeight.isEmpty()) {
+            listOf(1080, 720, 480).forEach { height ->
+                options += QualityOption(
+                    label = "${height}p",
+                    detail = "Up to ${height}p for each video",
+                    selector = playlistSelector(QualityKind.VIDEO, height, av1Ok),
+                    kind = QualityKind.VIDEO,
+                    bytes = 0L,
+                    height = height,
+                )
+            }
+        }
+
         val bestAudio = audios.maxByOrNull { it.abr }
         options += QualityOption(
             label = "Audio only",
             detail = buildString {
-                append("m4a / mp3")
+                append(audioFormat.ifBlank { "m4a" }.uppercase())
                 bestAudio?.abr?.takeIf { it > 0 }?.let { append(" · ").append(it.toInt()).append("kbps") }
             },
             selector = "ba/b",

@@ -41,6 +41,8 @@ import com.knight.fetch.ui.screens.HomeScreen
 import com.knight.fetch.ui.screens.SettingsScreen
 import com.knight.fetch.util.extractUrl
 import com.knight.fetch.util.looksLikeDirectMedia
+import com.knight.fetch.util.openDownloadedTask
+import com.knight.fetch.util.shareDownloadedTask
 
 private enum class Destination(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Default.Home),
@@ -77,6 +79,11 @@ fun AppRoot(sharedUrl: MutableState<String?>) {
                 recent = tasks,
                 onFetch = { start(it) },
                 onOpenDownloads = { destination = Destination.DOWNLOADS },
+                onOpenTask = { task ->
+                    if (!openDownloadedTask(context, task)) {
+                        destination = Destination.DOWNLOADS
+                    }
+                },
             )
 
             Destination.DOWNLOADS -> DownloadsScreen(
@@ -86,6 +93,9 @@ fun AppRoot(sharedUrl: MutableState<String?>) {
                 onCancel = container.downloads::cancel,
                 onRetry = container.downloads::retry,
                 onRemove = container.downloads::remove,
+                onClearFinished = container.downloads::clearFinished,
+                onOpen = { task -> openDownloadedTask(context, task) },
+                onShare = { task -> shareDownloadedTask(context, task) },
             )
 
             Destination.SETTINGS -> SettingsScreen(
@@ -94,6 +104,8 @@ fun AppRoot(sharedUrl: MutableState<String?>) {
                 onAudioFormat = container.settings::setAudioFormat,
                 onEmbedSubs = container.settings::setEmbedSubs,
                 onWifiOnly = container.settings::setWifiOnly,
+                onUpdateChannel = container.settings::setUpdateChannel,
+                onClearTemp = container.downloads::clearUnusedTempFiles,
             )
         }
 
