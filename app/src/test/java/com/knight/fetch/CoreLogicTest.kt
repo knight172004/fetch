@@ -1,12 +1,10 @@
 package com.knight.fetch
 
-import com.knight.fetch.browser.MediaKind
-import com.knight.fetch.browser.MediaSniffer
-import com.knight.fetch.data.SettingsState
 import com.knight.fetch.download.FormatBuilder
 import com.knight.fetch.download.QualityKind
 import com.knight.fetch.download.YtJson
-import com.knight.fetch.ui.screens.normalizeInput
+import com.knight.fetch.util.extractUrl
+import com.knight.fetch.util.looksLikeDirectMedia
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -68,22 +66,19 @@ class CoreLogicTest {
     }
 
     @Test
-    fun detectsMediaLinks() {
-        assertEquals(MediaKind.HLS, MediaSniffer.classify("https://cdn.example.com/master.m3u8?token=1"))
-        assertEquals(MediaKind.DASH, MediaSniffer.classify("https://cdn.example.com/stream.mpd"))
-        assertEquals(MediaKind.VIDEO, MediaSniffer.classify("https://cdn.example.com/clip.MP4"))
-        assertEquals(MediaKind.AUDIO, MediaSniffer.classify("https://cdn.example.com/track.m4a"))
-        assertNull(MediaSniffer.classify("https://example.com/article/how-to-download"))
-        assertNull(MediaSniffer.classify("blob:https://example.com/1234"))
-        assertTrue(MediaSniffer.looksLikeSegment("https://cdn.example.com/seg-12.m4s"))
+    fun readsPastedLinks() {
+        assertEquals("https://example.com/watch?v=1", extractUrl("https://example.com/watch?v=1"))
+        assertEquals("https://example.com/clip", extractUrl("look at this https://example.com/clip wow"))
+        assertEquals("https://example.com", extractUrl("example.com"))
+        assertEquals("https://example.com/x", extractUrl("https://example.com/x."))
+        assertNull(extractUrl("just some words"))
+        assertNull(extractUrl("   "))
     }
 
     @Test
-    fun normalizesAddressBarInput() {
-        assertEquals("https://example.com", normalizeInput("example.com", SettingsState.ENGINE_DUCK))
-        assertEquals("https://a.b/c?d=1", normalizeInput("https://a.b/c?d=1", SettingsState.ENGINE_DUCK))
-        assertTrue(normalizeInput("how to sew", SettingsState.ENGINE_DUCK).startsWith("https://duckduckgo.com/"))
-        assertTrue(normalizeInput("how to sew", SettingsState.ENGINE_GOOGLE).contains("google.com/search"))
-        assertEquals("", normalizeInput("   ", SettingsState.ENGINE_DUCK))
+    fun spotsDirectMediaLinks() {
+        assertTrue(looksLikeDirectMedia("https://cdn.example.com/master.m3u8?token=1"))
+        assertTrue(looksLikeDirectMedia("https://cdn.example.com/clip.MP4"))
+        assertTrue(!looksLikeDirectMedia("https://example.com/article/how-to-download"))
     }
 }

@@ -1,11 +1,10 @@
 # Fetch
 
-A private browser and video downloader for Android, built fresh in Kotlin and Jetpack Compose.
+A video and audio downloader for Android, built fresh in Kotlin and Jetpack Compose. No browser: paste a link or share one to Fetch.
 
 ## What it does
 
-- **Private browser** with tabs, ad and tracker blocking, and a private mode that keeps no history or cookies.
-- **Video detection**: media files and HLS/DASH streams found on a page are listed so you can take them directly.
+- **Paste or share a link**: the home screen takes a pasted link, and any app's share sheet can send one to Fetch.
 - **Download engine**: yt-dlp and ffmpeg run on the device, so thousands of sites work without a server.
 - **Format control**: video + audio merged, quality down to a chosen height, audio-only extraction, subtitle and auto-caption choice, playlist support.
 - **AV1 guard**: if the phone has no AV1 decoder, AV1 streams are filtered out of the quality list instead of being handed to the hardware decoder.

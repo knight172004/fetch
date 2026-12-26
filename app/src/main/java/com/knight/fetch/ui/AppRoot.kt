@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,22 +28,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.knight.fetch.FetchApp
 import com.knight.fetch.ui.components.FloatingPanel
-import com.knight.fetch.ui.screens.BrowserScreen
 import com.knight.fetch.ui.screens.DownloadSheet
 import com.knight.fetch.ui.screens.DownloadsScreen
-import com.knight.fetch.ui.screens.LibraryScreen
+import com.knight.fetch.ui.screens.HomeScreen
 import com.knight.fetch.ui.screens.SettingsScreen
+import com.knight.fetch.util.extractUrl
+import com.knight.fetch.util.looksLikeDirectMedia
 
 private enum class Destination(val label: String, val icon: ImageVector) {
-    BROWSE("Browse", Icons.Default.Home),
+    HOME("Home", Icons.Default.Home),
     DOWNLOADS("Downloads", Icons.Default.KeyboardArrowDown),
-    LIBRARY("Library", Icons.Default.List),
     SETTINGS("Settings", Icons.Default.Settings),
 }
 
@@ -56,31 +55,28 @@ fun AppRoot(sharedUrl: MutableState<String?>) {
 
     val tasks by container.downloads.tasks.collectAsStateWithLifecycle()
     val activeCount by container.downloads.activeCount.collectAsStateWithLifecycle()
-    val history by container.browser.history.collectAsStateWithLifecycle()
-    val bookmarks by container.browser.bookmarks.collectAsStateWithLifecycle()
     val settingsState by container.settings.state.collectAsStateWithLifecycle()
 
-    var destination by remember { mutableStateOf(Destination.BROWSE) }
+    var destination by remember { mutableStateOf(Destination.HOME) }
     var request by remember { mutableStateOf<DownloadRequest?>(null) }
-    var openUrl by remember { mutableStateOf<String?>(null) }
+
+    fun start(raw: String) {
+        val url = extractUrl(raw) ?: return
+        request = DownloadRequest(url = url, direct = looksLikeDirectMedia(url))
+    }
 
     LaunchedEffect(sharedUrl.value) {
         val incoming = sharedUrl.value ?: return@LaunchedEffect
         sharedUrl.value = null
-        if (incoming.startsWith("http")) {
-            request = DownloadRequest(incoming)
-            destination = Destination.BROWSE
-        }
+        start(incoming)
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         when (destination) {
-            Destination.BROWSE -> BrowserScreen(
-                store = container.browser,
-                initialUrl = "",
-                openUrl = openUrl,
-                onOpenUrlHandled = { openUrl = null },
-                onDownload = { request = it },
+            Destination.HOME -> HomeScreen(
+                recent = tasks,
+                onFetch = { start(it) },
+                onOpenDownloads = { destination = Destination.DOWNLOADS },
             )
 
             Destination.DOWNLOADS -> DownloadsScreen(
@@ -92,27 +88,12 @@ fun AppRoot(sharedUrl: MutableState<String?>) {
                 onRemove = container.downloads::remove,
             )
 
-            Destination.LIBRARY -> LibraryScreen(
-                history = history,
-                bookmarks = bookmarks,
-                onOpen = { url -> openUrl = url; destination = Destination.BROWSE },
-                onDeleteHistory = { url ->
-                    val entry = history.firstOrNull { it.url == url }
-                    if (entry != null) container.browser.clearHistory()
-                },
-                onDeleteBookmark = { url -> container.browser.removeBookmark(url) },
-            )
-
             Destination.SETTINGS -> SettingsScreen(
                 state = settingsState,
-                onSearchEngine = container.settings::setSearchEngine,
-                onAdBlock = container.settings::setAdBlock,
-                onPrivateMode = container.settings::setPrivateMode,
                 onMaxParallel = container.settings::setMaxParallel,
                 onAudioFormat = container.settings::setAudioFormat,
                 onEmbedSubs = container.settings::setEmbedSubs,
                 onWifiOnly = container.settings::setWifiOnly,
-                onClearHistory = { container.browser.clearHistory() },
             )
         }
 
@@ -144,7 +125,7 @@ private fun BottomNav(
     onSelect: (Destination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FloatingPanel(modifier.padding(horizontal = 20.dp)) {
+    FloatingPanel(modifier.padding(horizontal = 40.dp)) {
         Row(
             Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -156,10 +137,10 @@ private fun BottomNav(
                     Modifier
                         .clickable { onSelect(item) }
                         .background(
-                            if (isSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+                            if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                             RoundedCornerShape(16.dp),
                         )
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 18.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box {

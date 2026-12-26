@@ -3,10 +3,6 @@ package com.knight.fetch.data
 import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
-import androidx.room.Entity
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -39,20 +35,6 @@ data class DownloadTask(
     val sizeBytes: Long = 0,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
-)
-
-@Entity(tableName = "history")
-data class HistoryEntry(
-    @PrimaryKey val url: String,
-    val title: String,
-    val visitedAt: Long,
-)
-
-@Entity(tableName = "bookmarks")
-data class Bookmark(
-    @PrimaryKey val url: String,
-    val title: String,
-    val createdAt: Long,
 )
 
 @Dao
@@ -94,45 +76,9 @@ interface DownloadDao {
     fun observeActiveCount(): Flow<Int>
 }
 
-@Dao
-interface HistoryDao {
-    @Query("SELECT * FROM history ORDER BY visitedAt DESC LIMIT 300")
-    fun observeAll(): Flow<List<HistoryEntry>>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(entry: HistoryEntry)
-
-    @Query("DELETE FROM history")
-    suspend fun clear()
-
-    @Query("DELETE FROM history WHERE url = :url")
-    suspend fun delete(url: String)
-}
-
-@Dao
-interface BookmarkDao {
-    @Query("SELECT * FROM bookmarks ORDER BY createdAt DESC")
-    fun observeAll(): Flow<List<Bookmark>>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(bookmark: Bookmark)
-
-    @Query("DELETE FROM bookmarks WHERE url = :url")
-    suspend fun delete(url: String)
-
-    @Query("SELECT EXISTS(SELECT 1 FROM bookmarks WHERE url = :url)")
-    fun observeIsBookmarked(url: String): Flow<Boolean>
-}
-
-@Database(
-    entities = [DownloadTask::class, HistoryEntry::class, Bookmark::class],
-    version = 1,
-    exportSchema = false,
-)
+@Database(entities = [DownloadTask::class], version = 2, exportSchema = false)
 abstract class FetchDb : RoomDatabase() {
     abstract fun downloads(): DownloadDao
-    abstract fun history(): HistoryDao
-    abstract fun bookmarks(): BookmarkDao
 
     companion object {
         fun build(context: Context): FetchDb =

@@ -56,7 +56,7 @@ fun DownloadsScreen(
             EmptyState(
                 icon = Icons.Default.KeyboardArrowDown,
                 title = "Nothing downloading",
-                subtitle = "Open a video in the browser and tap the download button, or share a link to Fetch.",
+                subtitle = "Paste a video link on the home screen, or share one to Fetch from any app.",
             )
         }
         return

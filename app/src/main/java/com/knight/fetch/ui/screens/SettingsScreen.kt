@@ -12,13 +12,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,14 +35,10 @@ import kotlinx.coroutines.withContext
 @Composable
 fun SettingsScreen(
     state: SettingsState,
-    onSearchEngine: (String) -> Unit,
-    onAdBlock: (Boolean) -> Unit,
-    onPrivateMode: (Boolean) -> Unit,
     onMaxParallel: (Int) -> Unit,
     onAudioFormat: (String) -> Unit,
     onEmbedSubs: (Boolean) -> Unit,
     onWifiOnly: (Boolean) -> Unit,
-    onClearHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -53,7 +47,7 @@ fun SettingsScreen(
     var engineMessage by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    LaunchedEffect(Unit) {
         engineVersion = withContext(Dispatchers.IO) { Engine.version(context) }
     }
 
@@ -61,31 +55,8 @@ fun SettingsScreen(
         modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 84.dp, bottom = 130.dp),
+            .padding(start = 18.dp, end = 18.dp, top = 96.dp, bottom = 130.dp),
     ) {
-        SectionTitle("Browser")
-        SwitchRow("Block ads and trackers", "Hides ad and tracker requests before they load", state.adBlock, onAdBlock)
-        SwitchRow("Private mode", "No history, no cookies, nothing kept after you leave", state.privateMode, onPrivateMode)
-        Spacer(Modifier.height(10.dp))
-        Text("Search engine", style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(
-                SettingsState.ENGINE_DUCK to "DuckDuckGo",
-                SettingsState.ENGINE_GOOGLE to "Google",
-                SettingsState.ENGINE_BING to "Bing",
-            ).forEach { (key, label) ->
-                FilterChip(
-                    selected = state.searchEngine == key,
-                    onClick = { onSearchEngine(key) },
-                    label = { Text(label) },
-                )
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = onClearHistory) { Text("Clear browsing history") }
-
-        Spacer(Modifier.height(24.dp))
         SectionTitle("Downloads")
         Text("Downloads at the same time", style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(6.dp))
@@ -98,7 +69,7 @@ fun SettingsScreen(
                 )
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         Text("Audio format", style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -111,10 +82,10 @@ fun SettingsScreen(
             }
         }
         Spacer(Modifier.height(12.dp))
-        SwitchRow("Embed subtitles by default", "Burn the subtitle file into the downloaded video", state.embedSubs, onEmbedSubs)
+        SwitchRow("Embed subtitles by default", "Put the subtitle file inside the downloaded video", state.embedSubs, onEmbedSubs)
         SwitchRow("Download on Wi-Fi only", "Holds the queue until you are on Wi-Fi", state.wifiOnly, onWifiOnly)
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(26.dp))
         SectionTitle("Download engine")
         Text(
             "yt-dlp ${engineVersion ?: "checking..."}",
@@ -138,12 +109,12 @@ fun SettingsScreen(
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(26.dp))
         SectionTitle("About")
-        Text("Fetch 1.0.0", style = MaterialTheme.typography.bodyMedium)
+        Text("Fetch 1.1.0", style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(4.dp))
         Text(
-            "A private browser and downloader. Free software under the GPL-3.0 licence; the source lives at github.com/knight172004/fetch.",
+            "A video and audio downloader. Free software under the GPL-3.0 licence; the source lives at github.com/knight172004/fetch.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
