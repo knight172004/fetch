@@ -58,7 +58,7 @@ class CoreLogicTest {
         assertEquals("Best quality", withAv1.first().label)
         assertEquals(QualityKind.AUDIO, withAv1.last().kind)
         assertTrue(withAv1.first().selector.contains("bv*"))
-        assertTrue(withoutAv1.first().selector.contains("vcodec!=av01"))
+        assertTrue(withoutAv1.first().selector.contains("vcodec!*=av01"))
         assertTrue(withAv1.any { it.label == "1080p" })
         assertTrue(withoutAv1.any { it.label == "720p" })
 
