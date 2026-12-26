@@ -33,12 +33,18 @@ data class YtSubtitle(
 )
 
 @Serializable
+data class YtThumbnail(
+    val url: String = "",
+)
+
+@Serializable
 data class YtInfo(
     val id: String = "",
     val title: String = "",
     val fulltitle: String? = null,
     val duration: Double = 0.0,
     val thumbnail: String? = null,
+    val thumbnails: List<YtThumbnail> = emptyList(),
     val uploader: String? = null,
     val webpage_url: String? = null,
     val extractor: String? = null,
@@ -46,11 +52,16 @@ data class YtInfo(
     val subtitles: Map<String, List<YtSubtitle>> = emptyMap(),
     @SerialName("automatic_captions") val automaticCaptions: Map<String, List<YtSubtitle>> = emptyMap(),
     @SerialName("_type") val type: String? = null,
-    val entries: List<YtInfo>? = null,
+    val entries: List<YtInfo?>? = null,
     @SerialName("playlist_count") val playlistCount: Int = 0,
 ) {
     val displayTitle: String get() = fulltitle?.takeIf { it.isNotBlank() } ?: title
+    val bestThumbnail: String?
+        get() = thumbnail?.takeIf { it.isNotBlank() }
+            ?: thumbnails.lastOrNull { it.url.isNotBlank() }?.url
+            ?: entries?.firstNotNullOfOrNull { it?.bestThumbnail }
     val isPlaylist: Boolean get() = (type == "playlist" || !entries.isNullOrEmpty())
+    val entryCount: Int get() = playlistCount.takeIf { it > 0 } ?: entries?.count { it != null } ?: 0
     val subtitleLangs: List<String> get() = subtitles.keys.sorted()
     val autoCaptionLangs: List<String> get() = automaticCaptions.keys.sorted()
 }

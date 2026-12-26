@@ -11,6 +11,7 @@ data class SettingsState(
     val audioFormat: String = "m4a",
     val embedSubs: Boolean = false,
     val wifiOnly: Boolean = false,
+    val updateChannel: String = "stable",
 )
 
 class Settings(context: Context) {
@@ -25,6 +26,7 @@ class Settings(context: Context) {
         audioFormat = prefs.getString("audio_format", "m4a") ?: "m4a",
         embedSubs = prefs.getBoolean("embed_subs", false),
         wifiOnly = prefs.getBoolean("wifi_only", false),
+        updateChannel = prefs.getString("update_channel", "stable") ?: "stable",
     )
 
     private fun write(block: SharedPreferences.Editor.() -> Unit) {
@@ -36,4 +38,7 @@ class Settings(context: Context) {
     fun setAudioFormat(value: String) = write { putString("audio_format", value) }
     fun setEmbedSubs(value: Boolean) = write { putBoolean("embed_subs", value) }
     fun setWifiOnly(value: Boolean) = write { putBoolean("wifi_only", value) }
+    fun setUpdateChannel(value: String) = write {
+        putString("update_channel", if (value == "nightly") "nightly" else "stable")
+    }
 }

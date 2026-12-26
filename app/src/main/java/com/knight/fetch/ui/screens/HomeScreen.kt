@@ -1,6 +1,5 @@
 package com.knight.fetch.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,10 +18,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,17 +46,25 @@ import androidx.compose.ui.unit.sp
 import com.knight.fetch.data.DownloadTask
 import com.knight.fetch.data.TaskStatus
 import com.knight.fetch.util.extractUrl
+import com.knight.fetch.util.formatBytes
 
 @Composable
 fun HomeScreen(
     recent: List<DownloadTask>,
     onFetch: (String) -> Unit,
     onOpenDownloads: () -> Unit,
+    onOpenTask: (DownloadTask) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val clipboard = LocalClipboardManager.current
     var link by remember { mutableStateOf("") }
     val parsed = remember(link) { extractUrl(link) }
+
+    fun submit() {
+        val url = parsed ?: return
+        onFetch(url)
+        link = ""
+    }
 
     Column(
         modifier
@@ -85,29 +94,47 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                BasicTextField(
-                    value = link,
-                    onValueChange = { link = it },
-                    singleLine = false,
-                    maxLines = 3,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                    keyboardActions = KeyboardActions(onGo = { parsed?.let(onFetch) }),
-                    modifier = Modifier.fillMaxWidth(),
-                    decorationBox = { inner ->
-                        Box {
-                            if (link.isEmpty()) {
-                                Text(
-                                    "Paste a video link",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicTextField(
+                        value = link,
+                        onValueChange = { link = it },
+                        singleLine = false,
+                        maxLines = 3,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                        keyboardActions = KeyboardActions(onGo = { submit() }),
+                        modifier = Modifier.weight(1f),
+                        decorationBox = { inner ->
+                            Box {
+                                if (link.isEmpty()) {
+                                    Text(
+                                        "Paste a video link",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                inner()
                             }
-                            inner()
+                        },
+                    )
+                    if (link.isNotEmpty()) {
+                        IconButton(
+                            onClick = { link = "" },
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                Icons.Default.Clear,
+                                contentDescription = "Clear link",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
-                    },
-                )
+                    }
+                }
                 Row(
                     Modifier.fillMaxWidth().padding(top = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -119,7 +146,7 @@ fun HomeScreen(
                     }) { Text("Paste") }
 
                     Button(
-                        onClick = { parsed?.let(onFetch) },
+                        onClick = { submit() },
                         enabled = parsed != null,
                     ) { Text("Fetch video") }
                 }
@@ -144,7 +171,7 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(8.dp))
             recent.take(4).forEach { task ->
-                RecentRow(task)
+                RecentRow(task, onClick = { onOpenTask(task) })
             }
         } else {
             Surface(
@@ -167,12 +194,15 @@ fun HomeScreen(
 }
 
 @Composable
-private fun RecentRow(task: DownloadTask) {
+private fun RecentRow(task: DownloadTask, onClick: () -> Unit) {
     val status = runCatching { TaskStatus.valueOf(task.status) }.getOrDefault(TaskStatus.QUEUED)
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .clickable { onClick() },
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -189,9 +219,13 @@ private fun RecentRow(task: DownloadTask) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val sizeLabel = formatBytes(task.sizeBytes)
                 Text(
                     when (status) {
-                        TaskStatus.COMPLETED -> task.filePath ?: "Saved"
+                        TaskStatus.COMPLETED -> buildString {
+                            if (sizeLabel.isNotBlank()) append(sizeLabel).append(" · ")
+                            append(task.filePath ?: "Saved")
+                        }
                         TaskStatus.RUNNING -> "${(task.progress * 100).toInt()}%"
                         TaskStatus.FAILED -> "Failed"
                         else -> status.name.lowercase().replaceFirstChar { it.uppercase() }

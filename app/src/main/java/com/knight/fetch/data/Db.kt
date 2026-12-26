@@ -9,9 +9,11 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
-enum class TaskStatus { QUEUED, FETCHING, READY, RUNNING, PAUSED, COMPLETED, FAILED, CANCELLED }
+enum class TaskStatus { QUEUED, FETCHING, RUNNING, PAUSED, COMPLETED, FAILED, CANCELLED }
 
 @Entity(tableName = "downloads")
 data class DownloadTask(
@@ -32,7 +34,9 @@ data class DownloadTask(
     val autoSubs: Boolean = false,
     val embedSubs: Boolean = false,
     val playlist: Boolean = false,
+    val noPlaylist: Boolean = false,
     val filePath: String? = null,
+    val contentUri: String? = null,
     val error: String? = null,
     val sizeBytes: Long = 0,
     val createdAt: Long = System.currentTimeMillis(),
@@ -47,7 +51,7 @@ interface DownloadDao {
     @Query("SELECT * FROM downloads WHERE id = :id")
     suspend fun byId(id: String): DownloadTask?
 
-    @Query("SELECT * FROM downloads WHERE status IN ('QUEUED','FETCHING','RUNNING','READY','PAUSED')")
+    @Query("SELECT * FROM downloads WHERE status IN ('QUEUED','FETCHING','RUNNING','PAUSED')")
     suspend fun unfinished(): List<DownloadTask>
 
     @Upsert
@@ -68,6 +72,31 @@ interface DownloadDao {
         now: Long,
     )
 
+    @Query(
+        "UPDATE downloads SET progress = :progress, speed = :speed, etaSeconds = :eta, updatedAt = :now " +
+            "WHERE id = :id AND status = 'RUNNING'"
+    )
+    suspend fun updateProgressIfRunning(
+        id: String,
+        progress: Float,
+        speed: String,
+        eta: Long,
+        now: Long,
+    )
+
+    @Query(
+        "UPDATE downloads SET status = 'COMPLETED', progress = 1.0, speed = '', etaSeconds = 0, " +
+            "error = NULL, filePath = :filePath, contentUri = :contentUri, sizeBytes = :sizeBytes, updatedAt = :now " +
+            "WHERE id = :id"
+    )
+    suspend fun setCompleted(
+        id: String,
+        filePath: String,
+        contentUri: String?,
+        sizeBytes: Long,
+        now: Long,
+    )
+
     @Query("DELETE FROM downloads WHERE id = :id")
     suspend fun delete(id: String)
 
@@ -78,14 +107,22 @@ interface DownloadDao {
     fun observeActiveCount(): Flow<Int>
 }
 
-@Database(entities = [DownloadTask::class], version = 2, exportSchema = false)
+@Database(entities = [DownloadTask::class], version = 3, exportSchema = false)
 abstract class FetchDb : RoomDatabase() {
     abstract fun downloads(): DownloadDao
 
     companion object {
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE downloads ADD COLUMN contentUri TEXT")
+                db.execSQL("ALTER TABLE downloads ADD COLUMN noPlaylist INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun build(context: Context): FetchDb =
             Room.databaseBuilder(context.applicationContext, FetchDb::class.java, "fetch.db")
-                .fallbackToDestructiveMigration()
+                .addMigrations(MIGRATION_2_3)
+                .fallbackToDestructiveMigrationFrom(1)
                 .build()
     }
 }
