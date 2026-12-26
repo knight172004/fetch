@@ -186,7 +186,7 @@ fun StartPage(
     onSearch: (String) -> Unit,
     onOpen: (String) -> Unit,
 ) {
-    var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    val textState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     Column(
         Modifier
             .fillMaxWidth()
@@ -212,17 +212,17 @@ fun StartPage(
         ) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
-                    value = text,
-                    onValueChange = { text = it },
+                    value = textState.value,
+                    onValueChange = { textState.value = it },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { if (text.isNotBlank()) onSearch(text) }),
+                    keyboardActions = KeyboardActions(onSearch = { if (textState.value.isNotBlank()) onSearch(textState.value) }),
                     modifier = Modifier.weight(1f),
                     decorationBox = { inner ->
                         Box {
-                            if (text.isEmpty()) {
+                            if (textState.value.isEmpty()) {
                                 Text(
                                     "Search the web",
                                     style = MaterialTheme.typography.bodyMedium,
