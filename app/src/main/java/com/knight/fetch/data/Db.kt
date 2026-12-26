@@ -2,6 +2,7 @@ package com.knight.fetch.data
 
 import android.content.Context
 import androidx.room.Dao
+import androidx.room.Entity
 import androidx.room.Database
 import androidx.room.Query
 import androidx.room.Room
