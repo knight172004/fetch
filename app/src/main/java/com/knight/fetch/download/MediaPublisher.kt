@@ -35,7 +35,7 @@ object MediaPublisher {
             }
             val uri = try {
                 resolver.insert(collection, values)
-            } catch (_: Throwable) {
+            } catch (ignored: Throwable) {
                 null
             } ?: return@forEach
 
@@ -46,10 +46,10 @@ object MediaPublisher {
                 file.delete()
                 published++
                 lastName = file.name
-            } catch (_: Throwable) {
+            } catch (ignored: Throwable) {
                 try {
                     resolver.delete(uri, null, null)
-                } catch (_: Throwable) {
+                } catch (ignored: Throwable) {
                 }
             }
         }

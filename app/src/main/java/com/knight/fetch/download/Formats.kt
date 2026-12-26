@@ -18,7 +18,7 @@ object CodecSupport {
         MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos.any { info ->
             !info.isEncoder && info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
         }
-    } catch (_: Throwable) {
+    } catch (ignored: Throwable) {
         false
     }
 

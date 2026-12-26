@@ -237,7 +237,7 @@ fun DownloadSheet(
                         direct = request.direct,
                         headers = request.headers,
                         subLangs = pickedSubs.joinToString(","),
-                        autoSubs = autoSubs && autoSubs,
+                        autoSubs = autoSubs,
                         embedSubs = embedSubs,
                         playlist = info?.isPlaylist == true,
                     )

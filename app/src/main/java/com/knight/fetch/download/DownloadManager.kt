@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -49,7 +50,7 @@ class DownloadManager(
                     scope.launch { pump() }
                 }
             })
-        } catch (_: Throwable) {
+        } catch (ignored: Throwable) {
         }
     }
 
@@ -143,7 +144,7 @@ class DownloadManager(
         val network = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(network) ?: return false
         caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-    } catch (_: Throwable) {
+    } catch (ignored: Throwable) {
         true
     }
 
@@ -179,7 +180,7 @@ class DownloadManager(
 
             val label = MediaPublisher.publish(context, files, task.audioOnly)
             dao.setState(task.id, TaskStatus.COMPLETED.name, 1f, "", 0, null, label, now())
-        } catch (_: YoutubeDL.CanceledException) {
+        } catch (ignored: YoutubeDL.CanceledException) {
             val current = dao.byId(task.id)
             if (current?.status != TaskStatus.PAUSED.name) {
                 dao.setState(task.id, TaskStatus.CANCELLED.name, 0f, "", 0, null, null, now())

@@ -156,7 +156,7 @@ fun buildHeaders(pageUrl: String, privateMode: Boolean): String {
         try {
             val cookie = CookieManager.getInstance().getCookie(pageUrl)
             if (!cookie.isNullOrBlank()) parts += "Cookie: $cookie"
-        } catch (_: Throwable) {
+        } catch (ignored: Throwable) {
         }
     }
     return parts.joinToString("\n")

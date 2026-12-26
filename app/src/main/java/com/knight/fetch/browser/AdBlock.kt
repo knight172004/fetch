@@ -12,7 +12,7 @@ class AdBlocker(context: Context) {
                     .filter { it.isNotEmpty() && !it.startsWith("#") }
                     .forEach { add(it) }
             }
-        } catch (_: Throwable) {
+        } catch (ignored: Throwable) {
         }
     }
 
@@ -31,7 +31,7 @@ class AdBlocker(context: Context) {
 
     private fun hostOf(url: String): String? = try {
         URI(url).host?.lowercase()
-    } catch (_: Throwable) {
+    } catch (ignored: Throwable) {
         null
     }
 

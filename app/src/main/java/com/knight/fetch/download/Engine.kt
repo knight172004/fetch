@@ -26,7 +26,7 @@ object Engine {
     fun version(context: Context): String = try {
         ensureInit(context)
         YoutubeDL.versionName(context) ?: YoutubeDL.version(context) ?: "unknown"
-    } catch (_: Throwable) {
+    } catch (ignored: Throwable) {
         "unknown"
     }
 
@@ -134,7 +134,7 @@ object Engine {
     fun cancel(taskId: String) {
         try {
             YoutubeDL.destroyProcessById(taskId)
-        } catch (_: Throwable) {
+        } catch (ignored: Throwable) {
         }
     }
 

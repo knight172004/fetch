@@ -114,14 +114,14 @@ class DownloadService : Service() {
         fun start(context: Context) {
             try {
                 ContextCompat.startForegroundService(context, Intent(context, DownloadService::class.java))
-            } catch (_: Throwable) {
+            } catch (ignored: Throwable) {
             }
         }
 
         fun stop(context: Context) {
             try {
                 context.stopService(Intent(context, DownloadService::class.java))
-            } catch (_: Throwable) {
+            } catch (ignored: Throwable) {
             }
         }
     }
